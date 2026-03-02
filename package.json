@@ -1,0 +1,16 @@
+{
+  "name": "doctolib-smart-sort",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test:unit": "vitest run --config vitest.config.js",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e",
+    "pack": "./scripts/pack.sh"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.46.0",
+    "vitest": "^2.0.0"
+  }
+}

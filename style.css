@@ -1,0 +1,50 @@
+#dl-sort-btn {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #1f2937;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+#dl-sort-btn.dl-sort-off {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+#dl-sort-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9999;
+  padding: 10px 12px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: pre-line;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+}
+
+.dl-sort-container {
+  width: 100%;
+}
+
+.dl-sort-overlay {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dl-sort-overlay [data-dl-clone="true"] {
+  width: 100%;
+}

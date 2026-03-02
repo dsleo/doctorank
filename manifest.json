@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Doctolib Smart Sort",
+  "version": "1.0.0",
+  "description": "Trie les résultats Doctolib par prochaine disponibilité.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.doctolib.fr/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.doctolib.fr/search*"],
+      "js": ["utils/dateParsing.js", "content.js"],
+      "css": ["style.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
