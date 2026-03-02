@@ -63,3 +63,5 @@ Checklist recommandée :
 3. Vérifier que `node_modules/` n’est pas inclus dans le zip.
 4. Générer le zip via `npm run pack`.
 5. Créer la fiche dans le Chrome Web Store (description, permissions, privacy).
+
+Voir aussi `store/listing.md` pour un texte prêt à copier/coller.
