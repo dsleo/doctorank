@@ -735,10 +735,9 @@
     // Wrap to match existing list items
     const wrapper = document.createElement('div');
     wrapper.className = 'shrink-0';
+    wrapper.classList.add('dl-sort-inline-wrapper');
     wrapper.setAttribute('role', 'listitem');
     wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
-    // Push this pill to the far right within the scrollable pill row.
-    wrapper.style.marginLeft = 'auto';
 
     btn.classList.add('dl-sort-inline');
 
@@ -977,10 +976,9 @@
     btn.classList.add('dl-sort-inline');
     const wrapper = document.createElement('div');
     wrapper.className = 'shrink-0';
+    wrapper.classList.add('dl-sort-inline-wrapper');
     wrapper.setAttribute('role', 'listitem');
     wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
-    // Push this pill to the far right within the scrollable pill row.
-    wrapper.style.marginLeft = 'auto';
     wrapper.appendChild(btn);
     container.appendChild(wrapper);
   }

@@ -27,6 +27,11 @@
   white-space: nowrap;
 }
 
+/* Align only our inserted list item to the far right, without impacting other pills */
+.dl-sort-inline-wrapper {
+  margin-left: auto;
+}
+
 #dl-sort-btn.dl-sort-off {
   background: #f8fafc;
   color: #0f172a;
