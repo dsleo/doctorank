@@ -737,6 +737,8 @@
     wrapper.className = 'shrink-0';
     wrapper.setAttribute('role', 'listitem');
     wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
+    // Push this pill to the far right within the scrollable pill row.
+    wrapper.style.marginLeft = 'auto';
 
     btn.classList.add('dl-sort-inline');
 
@@ -762,8 +764,8 @@
   }
 
   function updateButtonStyle(btn) {
-    const label = state.enabled ? 'Trier par disponibilité (ON)' : 'Trier par disponibilité (OFF)';
-    btn.innerText = label;
+    // Keep a stable label; reflect state via styling only.
+    btn.innerText = 'Trier par disponibilité';
     if (!state.enabled) {
       btn.classList.add('dl-sort-off');
       btn.setAttribute('aria-pressed', 'false');
@@ -977,6 +979,8 @@
     wrapper.className = 'shrink-0';
     wrapper.setAttribute('role', 'listitem');
     wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
+    // Push this pill to the far right within the scrollable pill row.
+    wrapper.style.marginLeft = 'auto';
     wrapper.appendChild(btn);
     container.appendChild(wrapper);
   }

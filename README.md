@@ -22,6 +22,8 @@ Le panneau debug (en bas à droite) est **désactivé par défaut**.
 - Raccourci : **Ctrl+Shift+D** pour afficher/masquer le panneau.
 - L’état est mémorisé via `chrome.storage.local` (`dl_sort_debug`).
 
+Si le panneau reste visible alors que vous ne le voulez pas, appuyez sur **Ctrl+Shift+D** pour le désactiver (le flag est persistant).
+
 ## Validation manuelle (guideline)
 
 1. Charger l’extension en mode développeur.
