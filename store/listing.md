@@ -1,6 +1,6 @@
 # Chrome Web Store listing copy (FR)
 
-## Short description (max ~132 chars)
+## Short description
 
 Trie les résultats Doctolib par prochaine disponibilité, directement dans votre navigateur (sans API, sans collecte de données).
 
@@ -20,7 +20,14 @@ Doctolib Smart Sort réorganise les cartes de résultats sur Doctolib pour mettr
 2. Activez le tri via le bouton « Trier par disponibilité ».
 3. Scrollez : Doctolib charge des résultats au fur et à mesure, et l’extension met à jour le tri.
 
-> Note : Doctolib n’affiche pas toujours toutes les disponibilités d’un coup (virtualisation). L’extension trie les cartes au fur et à mesure qu’elles sont rendues dans le DOM.
+> Note : Doctolib n’affiche pas toujours toutes les disponibilités d’un coup. L’extension trie les cartes au fur et à mesure qu’elles sont rendues dans le DOM.
+
+### Captures d’écran (repo)
+
+Pour retrouver facilement les captures d’écran utilisées pour la publication :
+
+- Avant : `store/screenshots/before.jpg`
+- Après : `store/screenshots/after.jpg`
 
 ### Permissions
 
