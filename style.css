@@ -30,6 +30,17 @@
 /* Align only our inserted list item to the far right, without impacting other pills */
 .dl-sort-inline-wrapper {
   margin-left: auto;
+  position: sticky;
+  right: 0;
+  z-index: 2;
+}
+
+/* When our button has no Doctolib classes to inherit from, keep it looking like a pill. */
+#dl-sort-btn.dl-sort-inline.dl-sort-inline-fallback {
+  background: #0f172a;
+  color: #ffffff;
+  border-radius: 999px;
+  border: 1px solid #1f2937;
 }
 
 #dl-sort-btn.dl-sort-off {

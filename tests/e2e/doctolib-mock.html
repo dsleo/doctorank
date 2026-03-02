@@ -1,51 +1,76 @@
 <!doctype html>
 <html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <title>Doctolib Mock</title>
-  </head>
-  <body>
-    <main id="app">
-      <div id="results-root"></div>
-    </main>
-    <script>
-      // Minimal SPA-like behavior
-      window.__mockState = { nextId: 1 };
-      window.addMockResults = function (items) {
-        const root = document.getElementById('results-root');
-        let container = root.querySelector('[data-test="search-results-container"]');
-        if (!container) {
-          container = document.createElement('div');
-          container.setAttribute('data-test', 'search-results-container');
-          root.appendChild(container);
-        }
-        items.forEach((item) => {
-          const card = document.createElement('div');
-          card.setAttribute('data-test', 'search-result');
-          const availabilityHtml = item.availability
-            ? `<div data-test-id="availabilities-container"><h3>Prochaine disponibilité</h3><div>${item.availability}</div></div>`
-            : `<div data-test-id="availabilities-container"><h3>Prochaine disponibilité</h3><div data-lazy="true"></div></div>`;
-          card.innerHTML = `
+
+<head>
+  <meta charset="utf-8" />
+  <title>Doctolib Mock</title>
+</head>
+
+<body>
+  <main id="app">
+    <div id="filters" role="list" style="
+        display: flex;
+        flex-direction: row;
+        gap: 8px;
+        align-items: center;
+        overflow-x: auto;
+        padding: 8px;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: nowrap;
+      ">
+      <button type="button">Filtres</button>
+      <button type="button">Disponibilités</button>
+      <button type="button">Secteur</button>
+    </div>
+    <div id="results-root"></div>
+  </main>
+  <script>
+    // Minimal SPA-like behavior
+    window.__mockState = { nextId: 1 };
+    window.addMockResults = function (items) {
+      const root = document.getElementById('results-root');
+      let container = root.querySelector('[data-test="search-results-container"]');
+      if (!container) {
+        container = document.createElement('div');
+        container.setAttribute('data-test', 'search-results-container');
+        root.appendChild(container);
+      }
+      items.forEach((item) => {
+        const card = document.createElement('div');
+        card.setAttribute('data-test', 'search-result');
+        const availabilityHtml = item.availability
+          ? `<div data-test-id="availabilities-container"><h3>Prochaine disponibilité</h3><div>${item.availability}</div></div>`
+          : `<div data-test-id="availabilities-container"><h3>Prochaine disponibilité</h3><div data-lazy="true"></div></div>`;
+        card.innerHTML = `
             <div>${item.name}</div>
             ${availabilityHtml}
             <button>Prendre rendez-vous</button>
           `;
-          container.appendChild(card);
-        });
-      };
+        container.appendChild(card);
+      });
+    };
 
-      window.enableLazyAvailability = function (values) {
-        let idx = 0;
-        window.addEventListener('scroll', () => {
-          const lazyNodes = Array.from(document.querySelectorAll('[data-lazy="true"]'));
-          lazyNodes.forEach((node) => {
-            if (!values[idx]) return;
-            node.textContent = values[idx];
-            node.removeAttribute('data-lazy');
-            idx += 1;
-          });
+    window.enableLazyAvailability = function (values) {
+      let idx = 0;
+      window.addEventListener('scroll', () => {
+        const lazyNodes = Array.from(document.querySelectorAll('[data-lazy="true"]'));
+        lazyNodes.forEach((node) => {
+          if (!values[idx]) return;
+          node.textContent = values[idx];
+          node.removeAttribute('data-lazy');
+          idx += 1;
         });
-      };
-    </script>
-  </body>
+      });
+    };
+
+    window.addMockFilterPill = function (label) {
+      const filters = document.getElementById('filters');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = label;
+      filters.appendChild(btn);
+    };
+  </script>
+</body>
+
 </html>

@@ -36,7 +36,8 @@
   };
 
   const state = {
-    enabled: true,
+    // Sorting must be explicitly enabled by the user (via the button).
+    enabled: false,
     debug: false,
     currentContainer: null,
     containerObserver: null,
@@ -47,11 +48,183 @@
     panel: null,
     lastSortAt: null,
     isApplyingSort: false,
-    scrollListenerAttached: false
+    scrollListenerAttached: false,
+
+    // Filter pills bar can be re-rendered by the SPA; we keep our pill pinned/right.
+    filtersContainer: null,
+    filtersObserver: null,
+    filtersWaitObserver: null
   };
 
   function getParser() {
     return window.DLDateParsing || {};
+  }
+
+  function markButtonAsInline(btn) {
+    if (!btn) return;
+    btn.classList.add('dl-sort-inline');
+  }
+
+  function adoptDoctolibPillMarkupAndClasses(container, btn) {
+    if (!container || !btn) return { pill: null };
+
+    const refPill = container.querySelector('span[data-design-system-component="Pill"], span.dl-pill');
+    const refBtn = container.querySelector(
+      'span[data-design-system-component="Pill"] button[type="button"], span.dl-pill button[type="button"], button[type="button"]:not(#dl-sort-btn)'
+    );
+
+    // Create (or clone) the outer pill element.
+    const pill = refPill ? refPill.cloneNode(false) : null;
+
+    // Copy Doctolib button classes so our button matches size/height.
+    // If we can't find any reference, keep a fallback class so our CSS can style it.
+    if (refBtn && refBtn.classList && refBtn.classList.length) {
+      btn.classList.remove('dl-sort-inline-fallback');
+      refBtn.classList.forEach((cls) => btn.classList.add(cls));
+    } else {
+      btn.classList.add('dl-sort-inline-fallback');
+    }
+
+    return { pill };
+  }
+
+  function ensureInlinePillStructure(container, wrapper, btn) {
+    if (!wrapper || !btn) return;
+
+    // Already has Doctolib pill wrapper span.
+    const existingPill = wrapper.querySelector('span[data-design-system-component="Pill"], span.dl-pill');
+    if (existingPill) {
+      if (!existingPill.contains(btn)) existingPill.appendChild(btn);
+      adoptDoctolibPillMarkupAndClasses(container, btn);
+      return;
+    }
+
+    const { pill } = adoptDoctolibPillMarkupAndClasses(container, btn);
+    if (pill) {
+      pill.appendChild(btn);
+      wrapper.textContent = '';
+      wrapper.appendChild(pill);
+    } else {
+      // Fallback for tests/mocks
+      if (btn.parentElement !== wrapper) {
+        wrapper.textContent = '';
+        wrapper.appendChild(btn);
+      }
+    }
+  }
+
+  function findFiltersPillContainer() {
+    // There can be many role=list containers on Doctolib pages (sidebars, modals, etc.).
+    // Picking the wrong one is what can make CTAs shift around.
+    // We only want the *horizontal filters pill bar* that contains the real “Filtres” CTA.
+
+    const lists = Array.from(document.querySelectorAll('div[role="list"]'));
+    const candidates = [];
+
+    for (const el of lists) {
+      // Must contain an actual clickable CTA with label exactly "Filtres".
+      const hasFiltresBtn = Array.from(el.querySelectorAll('button,[role="button"],a')).some((b) => {
+        const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+        return /^Filtres$/i.test(t);
+      });
+      if (!hasFiltresBtn) continue;
+
+      // Must be horizontally laid out and visible.
+      let cs;
+      try {
+        cs = window.getComputedStyle(el);
+      } catch {
+        continue;
+      }
+      if (!cs) continue;
+
+      const display = (cs.display || '').toLowerCase();
+      const dir = (cs.flexDirection || '').toLowerCase();
+      if (!display.includes('flex')) continue;
+      if (dir.includes('column')) continue;
+      if (cs.visibility === 'hidden' || display === 'none') continue;
+
+      const childCount = el.children ? el.children.length : 0;
+
+      let top = 0;
+      try {
+        top = el.getBoundingClientRect().top;
+      } catch {
+        top = 0;
+      }
+
+      // Bonus if it looks scrollable horizontally.
+      const overflowX = (cs.overflowX || '').toLowerCase();
+      const scrollBonus = overflowX.includes('auto') || overflowX.includes('scroll') ? 1 : 0;
+
+      candidates.push({ el, childCount, top, scrollBonus });
+    }
+
+    if (!candidates.length) return null;
+    candidates.sort((a, b) => {
+      // Prefer scrollable bars first; then more pills; then closer to top.
+      if (b.scrollBonus !== a.scrollBonus) return b.scrollBonus - a.scrollBonus;
+      if (b.childCount !== a.childCount) return b.childCount - a.childCount;
+      return a.top - b.top;
+    });
+    return candidates[0].el;
+  }
+
+  function ensureSortPillIsLast(container) {
+    if (!container) return;
+    const wrapper = container.querySelector?.('[data-dl-sort-inline-wrapper="true"]');
+    if (!wrapper) return;
+    if (wrapper.parentElement === container && wrapper !== container.lastElementChild) {
+      container.appendChild(wrapper);
+    }
+  }
+
+  function attachFiltersContainerObserver(container) {
+    if (!container) return;
+
+    if (state.filtersObserver && state.filtersContainer === container) {
+      ensureSortPillIsLast(container);
+      return;
+    }
+
+    if (state.filtersObserver) {
+      state.filtersObserver.disconnect();
+      state.filtersObserver = null;
+    }
+
+    state.filtersContainer = container;
+    ensureSortPillIsLast(container);
+
+    const observer = new MutationObserver(() => {
+      // Container may be replaced during SPA navigations.
+      if (!document.contains(container)) {
+        observer.disconnect();
+        if (state.filtersObserver === observer) {
+          state.filtersObserver = null;
+          state.filtersContainer = null;
+        }
+        return;
+      }
+      ensureSortPillIsLast(container);
+    });
+    observer.observe(container, { childList: true });
+    state.filtersObserver = observer;
+  }
+
+  function observeForFiltersPillBar(btn) {
+    if (state.filtersWaitObserver) return;
+    if (!btn) return;
+
+    const obs = new MutationObserver(() => {
+      // Keep attempting inline placement as the SPA renders.
+      if (placeSortButtonInline(btn)) {
+        obs.disconnect();
+        state.filtersWaitObserver = null;
+      }
+    });
+
+    obs.observe(document.body, { childList: true, subtree: true });
+    state.filtersWaitObserver = obs;
   }
 
 
@@ -699,9 +872,12 @@
     btn.innerText = 'Trier par disponibilité';
     updateButtonStyle(btn);
 
+    // If the filter bar is not detected (AB tests / SPA timing), we still want
+    // the user to see the button somewhere (fixed top-right).
+    btn.dataset.dlInlineAttempted = 'false';
+
     btn.addEventListener('click', () => {
       state.enabled = !state.enabled;
-      saveEnabledState(state.enabled);
       updateButtonStyle(btn);
       if (state.enabled) {
         if (state.currentContainer) {
@@ -721,16 +897,27 @@
       }
     });
 
-    // Try to place the button inline in Doctolib's filters pill bar if present.
-    // Fallback: fixed button appended to body.
-    if (!placeSortButtonInline(btn)) {
-      document.body.appendChild(btn);
-    }
+    // Always show the button (fixed) initially; if we find the pill bar,
+    // it will be moved inline.
+    document.body.appendChild(btn);
+
+    // Attempt inline immediately and then keep trying as the SPA renders.
+    placeSortButtonInline(btn);
+    observeForFiltersPillBar(btn);
   }
 
   function placeSortButtonInline(btn) {
     const container = findFiltersPillContainer();
     if (!container) return false;
+
+    // If wrapper already exists, just re-attach our button into it.
+    const existingWrapper = container.querySelector?.('[data-dl-sort-inline-wrapper="true"]');
+    if (existingWrapper) {
+      markButtonAsInline(btn);
+      ensureInlinePillStructure(container, existingWrapper, btn);
+      attachFiltersContainerObserver(container);
+      return true;
+    }
 
     // Wrap to match existing list items
     const wrapper = document.createElement('div');
@@ -739,27 +926,12 @@
     wrapper.setAttribute('role', 'listitem');
     wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
 
-    btn.classList.add('dl-sort-inline');
-
-    wrapper.appendChild(btn);
+    markButtonAsInline(btn);
     container.appendChild(wrapper);
+    ensureInlinePillStructure(container, wrapper, btn);
+
+    attachFiltersContainerObserver(container);
     return true;
-  }
-
-  function findFiltersPillContainer() {
-    // Fast path: class name contains "filtersContainer" and role=list
-    const direct = document.querySelector('div[role="list"][class*="filtersContainer" i]');
-    if (direct) return direct;
-
-    // Heuristic: a horizontal list of pills containing a "Filtres" button.
-    const lists = Array.from(document.querySelectorAll('div[role="list"]'));
-    for (const el of lists) {
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      if (/\bFiltres\b/i.test(text) && /\bDisponibilit/i.test(text)) {
-        return el;
-      }
-    }
-    return null;
   }
 
   function updateButtonStyle(btn) {
@@ -774,37 +946,13 @@
     }
   }
 
-  function saveEnabledState(value) {
-    try {
-      if (!chrome?.storage?.local) return;
-      chrome.storage.local.set({ [STORAGE_KEY]: value });
-    } catch (e) {
-      // Can happen if the extension was reloaded while the page is open.
-      // Don't crash the content script.
-    }
-  }
-
   function loadEnabledState() {
     return new Promise((resolve) => {
       try {
-        if (!chrome?.storage?.local) {
-          resolve(true);
-          return;
-        }
-        chrome.storage.local.get([STORAGE_KEY], (result) => {
-          try {
-            if (typeof result[STORAGE_KEY] === 'undefined') {
-              chrome.storage.local.set({ [STORAGE_KEY]: true });
-              resolve(true);
-            } else {
-              resolve(Boolean(result[STORAGE_KEY]));
-            }
-          } catch {
-            resolve(true);
-          }
-        });
+        // Product requirement: always OFF on refresh (no persistence).
+        resolve(false);
       } catch {
-        resolve(true);
+        resolve(false);
       }
     });
   }
@@ -848,6 +996,8 @@
       // In SPA flows, the inline filter bar might appear after results.
       // Try relocating the button if it exists.
       relocateSortButton();
+      // And keep trying inline placement if/when the filter bar appears.
+      observeForFiltersPillBar(document.getElementById('dl-sort-btn'));
       if (state.enabled) scheduleSort();
       return;
     }
@@ -863,6 +1013,7 @@
         injectSortButton();
         if (state.debug) injectPanel();
         relocateSortButton();
+        observeForFiltersPillBar(document.getElementById('dl-sort-btn'));
         if (state.enabled) scheduleSort();
       }
     });
@@ -968,19 +1119,8 @@
   function relocateSortButton() {
     const btn = document.getElementById('dl-sort-btn');
     if (!btn) return;
-    if (btn.classList.contains('dl-sort-inline')) return; // already inline
-    // If the filter container exists now, move the button into it.
-    const container = findFiltersPillContainer();
-    if (!container) return;
-    // Remove fixed styles by switching to inline mode.
-    btn.classList.add('dl-sort-inline');
-    const wrapper = document.createElement('div');
-    wrapper.className = 'shrink-0';
-    wrapper.classList.add('dl-sort-inline-wrapper');
-    wrapper.setAttribute('role', 'listitem');
-    wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
-    wrapper.appendChild(btn);
-    container.appendChild(wrapper);
+    // Re-attempt proper inline placement (handles existing wrapper, structure, and observers).
+    placeSortButtonInline(btn);
   }
 
   function updatePanelFromCards(cardsWithDates) {
