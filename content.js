@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'dl_sort_enabled';
+  const DEBUG_KEY = 'dl_sort_debug';
   const SORTED_ATTR = 'data-dl-sorted';
   const INDEX_ATTR = 'data-dl-sort-index';
   const PARSED_ATTR = 'data-dl-dates-parsed';
@@ -36,6 +37,7 @@
 
   const state = {
     enabled: true,
+    debug: false,
     currentContainer: null,
     containerObserver: null,
     bodyObserver: null,
@@ -869,10 +871,12 @@
 
   async function init() {
     state.enabled = await loadEnabledState();
+    state.debug = await loadDebugState();
     injectSortButton();
-    injectPanel();
+    if (state.debug) injectPanel();
     initLocationObserver();
     waitForResults();
+    attachDebugHotkey();
   }
 
   if (document.readyState === 'loading') {
@@ -891,7 +895,35 @@
     state.panel = panel;
   }
 
+  function removePanel() {
+    const existing = document.getElementById('dl-sort-panel');
+    if (existing) existing.remove();
+    state.panel = null;
+  }
+
+  function attachDebugHotkey() {
+    // Ctrl+Shift+D toggles the debug panel.
+    // (No UI for end-users; this is for development and debugging.)
+    if (state._debugHotkeyAttached) return;
+    state._debugHotkeyAttached = true;
+    window.addEventListener('keydown', (e) => {
+      if (!e.ctrlKey || !e.shiftKey) return;
+      const key = (e.key || '').toLowerCase();
+      if (key !== 'd') return;
+      e.preventDefault();
+      state.debug = !state.debug;
+      saveDebugState(state.debug);
+      if (state.debug) {
+        injectPanel();
+        scheduleSort();
+      } else {
+        removePanel();
+      }
+    });
+  }
+
   function updatePanelFromCards(cardsWithDates) {
+    if (!state.debug) return;
     const cards = cardsWithDates || [];
     const parsedCount = cards.filter((c) => c.date).length;
     const total = cards.length;
@@ -925,6 +957,7 @@
   }
 
   function updatePanel({ total, parsedCount, collecting, lastSortAt, sample, sampleText, orderLines, diagnostics }) {
+    if (!state.debug) return;
     if (!state.panel) return;
     const status = collecting ? 'running' : 'idle';
     const lastSort = lastSortAt ? formatTime(lastSortAt) : '-';
@@ -946,6 +979,35 @@
       (diagnostics ? `\nLinks in container: ${diagnostics.containerLinkCount}` : '') +
       (diagnostics ? `\nChildren: ${diagnostics.directChildren}` : '') +
       (diagnostics ? `\nWrappers: ${diagnostics.wrappers}` : '');
+  }
+
+  function saveDebugState(value) {
+    try {
+      if (!chrome?.storage?.local) return;
+      chrome.storage.local.set({ [DEBUG_KEY]: value });
+    } catch {
+      // ignore
+    }
+  }
+
+  function loadDebugState() {
+    return new Promise((resolve) => {
+      try {
+        if (!chrome?.storage?.local) {
+          resolve(false);
+          return;
+        }
+        chrome.storage.local.get([DEBUG_KEY], (result) => {
+          try {
+            resolve(Boolean(result[DEBUG_KEY]));
+          } catch {
+            resolve(false);
+          }
+        });
+      } catch {
+        resolve(false);
+      }
+    });
   }
 
   function getCardLabel(wrapper) {

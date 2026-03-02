@@ -2,6 +2,8 @@
 
 Extension Chrome MV3 qui trie localement les résultats Doctolib par prochaine disponibilité sur `https://www.doctolib.fr/search*`.
 
+> Note: l’extension ne peut trier que les résultats déjà rendus dans le DOM. Avec la virtualisation, il faut scroller pour charger plus de cartes; le tri se réapplique automatiquement.
+
 ## Installation
 
 1. Ouvrir `chrome://extensions`.
@@ -12,6 +14,13 @@ Extension Chrome MV3 qui trie localement les résultats Doctolib par prochaine d
 
 - Bouton en haut à droite : **Trier par disponibilité**.
 - Toggle persistant entre sessions (stockage local).
+
+### Debug
+
+Le panneau debug (en bas à droite) est **désactivé par défaut**.
+
+- Raccourci : **Ctrl+Shift+D** pour afficher/masquer le panneau.
+- L’état est mémorisé via `chrome.storage.local` (`dl_sort_debug`).
 
 ## Validation manuelle (guideline)
 
@@ -44,3 +53,13 @@ npm run pack
 ```
 
 Sortie : `dist/doctolib-smart-sort.zip`.
+
+## Publication (Chrome Web Store)
+
+Checklist recommandée :
+
+1. Mettre à jour `manifest.json` (version, description, icons) et préparer des captures.
+2. Rédiger la politique de confidentialité (voir `PRIVACY.md`).
+3. Vérifier que `node_modules/` n’est pas inclus dans le zip.
+4. Générer le zip via `npm run pack`.
+5. Créer la fiche dans le Chrome Web Store (description, permissions, privacy).
