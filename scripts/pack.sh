@@ -9,12 +9,14 @@ mkdir -p "$OUT_DIR"
 rm -f "$OUT_DIR/$ZIP_NAME"
 
 # Files to include in Chrome Web Store package
+# IMPORTANT: use extension-relative paths (no absolute machine paths inside the zip).
+cd "$ROOT_DIR"
 zip -r "$OUT_DIR/$ZIP_NAME" \
-  "$ROOT_DIR/manifest.json" \
-  "$ROOT_DIR/content.js" \
-  "$ROOT_DIR/style.css" \
-  "$ROOT_DIR/utils" \
-  "$ROOT_DIR/icons" \
+  manifest.json \
+  content.js \
+  style.css \
+  utils \
+  icons \
   -x "*/.DS_Store"
 
 echo "Created $OUT_DIR/$ZIP_NAME"
