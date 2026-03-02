@@ -721,7 +721,44 @@
       }
     });
 
-    document.body.appendChild(btn);
+    // Try to place the button inline in Doctolib's filters pill bar if present.
+    // Fallback: fixed button appended to body.
+    if (!placeSortButtonInline(btn)) {
+      document.body.appendChild(btn);
+    }
+  }
+
+  function placeSortButtonInline(btn) {
+    const container = findFiltersPillContainer();
+    if (!container) return false;
+
+    // Wrap to match existing list items
+    const wrapper = document.createElement('div');
+    wrapper.className = 'shrink-0';
+    wrapper.setAttribute('role', 'listitem');
+    wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
+
+    btn.classList.add('dl-sort-inline');
+
+    wrapper.appendChild(btn);
+    container.appendChild(wrapper);
+    return true;
+  }
+
+  function findFiltersPillContainer() {
+    // Fast path: class name contains "filtersContainer" and role=list
+    const direct = document.querySelector('div[role="list"][class*="filtersContainer" i]');
+    if (direct) return direct;
+
+    // Heuristic: a horizontal list of pills containing a "Filtres" button.
+    const lists = Array.from(document.querySelectorAll('div[role="list"]'));
+    for (const el of lists) {
+      const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/\bFiltres\b/i.test(text) && /\bDisponibilit/i.test(text)) {
+        return el;
+      }
+    }
+    return null;
   }
 
   function updateButtonStyle(btn) {
@@ -807,6 +844,9 @@
     if (existing) {
       observeContainer(existing);
       injectSortButton();
+      // In SPA flows, the inline filter bar might appear after results.
+      // Try relocating the button if it exists.
+      relocateSortButton();
       if (state.enabled) scheduleSort();
       return;
     }
@@ -820,7 +860,8 @@
         state.bodyObserver = null;
         observeContainer(container);
         injectSortButton();
-        injectPanel();
+        if (state.debug) injectPanel();
+        relocateSortButton();
         if (state.enabled) scheduleSort();
       }
     });
@@ -874,6 +915,7 @@
     state.debug = await loadDebugState();
     injectSortButton();
     if (state.debug) injectPanel();
+    else removePanel();
     initLocationObserver();
     waitForResults();
     attachDebugHotkey();
@@ -920,6 +962,23 @@
         removePanel();
       }
     });
+  }
+
+  function relocateSortButton() {
+    const btn = document.getElementById('dl-sort-btn');
+    if (!btn) return;
+    if (btn.classList.contains('dl-sort-inline')) return; // already inline
+    // If the filter container exists now, move the button into it.
+    const container = findFiltersPillContainer();
+    if (!container) return;
+    // Remove fixed styles by switching to inline mode.
+    btn.classList.add('dl-sort-inline');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'shrink-0';
+    wrapper.setAttribute('role', 'listitem');
+    wrapper.setAttribute('data-dl-sort-inline-wrapper', 'true');
+    wrapper.appendChild(btn);
+    container.appendChild(wrapper);
   }
 
   function updatePanelFromCards(cardsWithDates) {

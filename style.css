@@ -14,6 +14,19 @@
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
 }
 
+/* Inline mode: when we inject the button into Doctolib's pill bar */
+#dl-sort-btn.dl-sort-inline {
+  position: static;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
 #dl-sort-btn.dl-sort-off {
   background: #f8fafc;
   color: #0f172a;
